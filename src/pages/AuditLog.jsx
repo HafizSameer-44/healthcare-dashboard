@@ -4,7 +4,7 @@ import { StatusPill } from '../components/ui'
 import { useStore } from '../lib/store'
 import { fmtTime } from '../lib/agents'
 
-const actions = ['All', 'Approved', 'Rejected', 'Edited', 'Drafted', 'Checked', 'Moved']
+const actions = ['All', 'Approved', 'Rejected', 'Edited', 'Drafted', 'Won', 'Lost', 'Added', 'Deleted']
 
 export default function AuditLog() {
   const { state, toast } = useStore()
@@ -12,13 +12,13 @@ export default function AuditLog() {
   const [q, setQ] = useState('')
   const rows = useMemo(() => {
     if (!state) return []
-    return state.audit.filter((a) => (filter === 'All' || a.action === filter) && (a.user + a.target + a.detail).toLowerCase().includes(q.toLowerCase()))
+    return state.audit.filter((a) => (filter === 'All' || a.action === filter) && ((a.actor || '') + a.target + (a.detail || '')).toLowerCase().includes(q.toLowerCase()))
   }, [state, filter, q])
   if (!state) return null
 
   const exportCsv = () => {
     const esc = (v) => `"${String(v).replace(/"/g, '""')}"`
-    const csv = ['Time,User,Action,Target,Detail', ...rows.map((r) => [r.ts, r.user, r.action, r.target, r.detail].map(esc).join(','))].join('\n')
+    const csv = ['Time,User,Action,Target,Detail', ...rows.map((r) => [r.ts, r.actor, r.action, r.target, r.detail].map(esc).join(','))].join('\n')
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
     a.download = 'claimpilot-audit-log.csv'
@@ -47,7 +47,7 @@ export default function AuditLog() {
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td style={{ whiteSpace: 'nowrap' }}>{fmtTime(r.ts)}</td>
-                  <td>{r.user}</td>
+                  <td>{r.actor}</td>
                   <td><StatusPill status={r.action} /></td>
                   <td>{r.target}</td>
                   <td style={{ color: 'var(--muted)' }}>{r.detail}</td>
@@ -55,7 +55,7 @@ export default function AuditLog() {
               ))}
             </tbody>
           </table>
-          {!rows.length && <div className="empty">No log entries match.</div>}
+          {!rows.length && <div className="empty">{state.audit.length ? 'No log entries match.' : 'Nothing logged yet. Every action you take will appear here.'}</div>}
         </div>
       </div>
     </>

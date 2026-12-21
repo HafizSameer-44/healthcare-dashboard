@@ -1,21 +1,6 @@
 // All data here is FAKE sample data for demo purposes. Never put real patient data in this app.
 
-export const payers = ['Aetna', 'Blue Cross', 'UnitedHealthcare', 'Cigna', 'Medicare', 'Humana']
-
-export const kpiSeries = {
-  recovered: [42, 48, 51, 49, 58, 63, 71, 76, 82, 91, 97, 108],
-  months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-  denialRate: [14.2, 13.8, 13.1, 12.6, 11.9, 11.2, 10.4, 9.8, 9.1, 8.6, 8.1, 7.4],
-}
-
-export const denialsByPayer = [
-  { payer: 'Aetna', denied: 38, won: 27 },
-  { payer: 'Blue Cross', denied: 52, won: 39 },
-  { payer: 'UHC', denied: 61, won: 41 },
-  { payer: 'Cigna', denied: 29, won: 22 },
-  { payer: 'Medicare', denied: 44, won: 36 },
-  { payer: 'Humana', denied: 21, won: 14 },
-]
+export const payers = ['Aetna', 'Blue Cross', 'UnitedHealthcare', 'Cigna', 'Medicare', 'Medicaid', 'Humana', 'Other']
 
 export const seedEligibility = [
   { id: 'EL-1001', patient: 'Maria Gonzalez', age: 58, payer: 'Aetna', plan: 'PPO Choice', visit: 'Tomorrow 9:00 AM', status: 'Active', deductible: 1500, deductibleMet: 1120, coinsurance: 20, copay: 35, note: '' },
@@ -92,10 +77,28 @@ export const seedReview = [
   },
 ]
 
-export const seedAudit = [
-  { id: 'AU-9001', ts: '2026-12-19T16:42:00', user: 'Dana (Biller)', action: 'Approved', target: 'RV-3990 Prior Auth: Hannah Lee', detail: 'Packet approved and submitted' },
-  { id: 'AU-9002', ts: '2026-12-19T15:10:00', user: 'AI Agent', action: 'Drafted', target: 'RV-3994 Appeal: Nina Sharma', detail: 'Appeal drafted with 3 citations' },
-  { id: 'AU-9003', ts: '2026-12-19T14:05:00', user: 'Marcus (Manager)', action: 'Edited', target: 'RV-3988 Appeal: Oscar Ruiz', detail: 'Edited paragraph 2 before approval' },
-  { id: 'AU-9004', ts: '2026-12-19T11:30:00', user: 'Dana (Biller)', action: 'Rejected', target: 'RV-3981 Prior Auth: Sofia Petrov', detail: 'Rejected: missing physician order' },
-  { id: 'AU-9005', ts: '2026-12-19T08:00:00', user: 'AI Agent', action: 'Checked', target: 'Eligibility batch (8 patients)', detail: '6 active, 1 inactive, 1 needs attention' },
-]
+
+// Common ERA denial codes. Win chance is a rough starting estimate by denial type, not a prediction.
+export const eraCodes = {
+  'CO-50': { reason: 'Not medically necessary', plain: 'The payer says the chart does not prove this service was needed. Add clinical notes that show the diagnosis and failed prior treatment.', win: 78 },
+  'CO-197': { reason: 'Prior authorization missing', plain: 'No approval number was attached. Attach the authorization or request a retro-authorization.', win: 64 },
+  'CO-16': { reason: 'Missing information', plain: 'A required field or document was missing. Resubmit with the missing item and a corrected claim.', win: 91 },
+  'CO-4': { reason: 'Modifier inconsistent with code', plain: 'The billing modifier does not match the procedure code. Correct the modifier and resubmit.', win: 88 },
+  'CO-29': { reason: 'Timely filing limit passed', plain: 'The claim was filed after the deadline. Appeal only with proof of earlier submission.', win: 31 },
+  'CO-18': { reason: 'Duplicate claim or service', plain: 'The payer believes this was already submitted. Check the original claim status before appealing.', win: 45 },
+  'CO-97': { reason: 'Payment included in another service', plain: 'The payer bundled this with another procedure. Appeal with proof that it was a separate, distinct service.', win: 52 },
+  'CO-11': { reason: 'Diagnosis inconsistent with procedure', plain: 'The diagnosis code does not support the procedure billed. Verify the codes and send a corrected claim.', win: 70 },
+}
+
+// Sample workspace (fake data) that users can load or clear at any time
+export const sampleData = () => {
+  const t = (i) => new Date(Date.now() - i * 60000).toISOString()
+  const denials = seedDenials.map((r, i) => ({ ...r, sample: true, createdAt: t(i) }))
+  const priorAuth = seedPriorAuth.map((r, i) => ({ ...r, sample: true, createdAt: t(i) }))
+  const review = seedReview.map((r, i) => {
+    const d = denials.find((x) => r.title.includes(x.claim))
+    const p = priorAuth.find((x) => r.title.includes(x.patient))
+    return { ...r, sample: true, createdAt: t(i), refId: (d || p)?.id || null }
+  })
+  return { eligibility: seedEligibility.map((r, i) => ({ ...r, sample: true, createdAt: t(i) })), priorAuth, denials, review }
+}

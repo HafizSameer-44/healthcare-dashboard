@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './lib/auth'
 import { StoreProvider } from './lib/store'
 import Landing from './pages/Landing'
 import Auth from './pages/Auth'
+import Reset from './pages/Reset'
 import Shell from './components/Shell'
 import Overview from './pages/Overview'
 import Eligibility from './pages/Eligibility'
@@ -28,6 +29,7 @@ export default function App() {
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Auth mode="login" />} />
             <Route path="/signup" element={<Auth mode="signup" />} />
+            <Route path="/reset" element={<Reset />} />
             <Route path="/app" element={<Protected><Shell /></Protected>}>
               <Route index element={<Overview />} />
               <Route path="eligibility" element={<Eligibility />} />

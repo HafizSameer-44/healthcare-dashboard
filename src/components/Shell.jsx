@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, ShieldCheck, ClipboardCheck, FileText, Inbox, ScrollText, Settings as Cog,
-  Search, Moon, Sun, LogOut, Menu, Lock, CornerDownLeft,
+  Search, Moon, Sun, LogOut, Menu, Lock, CornerDownLeft, AlertTriangle,
 } from 'lucide-react'
 import { Logo, Toasts, useTheme } from './ui'
+import Welcome from './Welcome'
 import { useAuth } from '../lib/auth'
 import { useStore } from '../lib/store'
 
@@ -20,7 +21,8 @@ const nav = [
 
 export default function Shell() {
   const { user, signOut } = useAuth()
-  const { state } = useStore()
+  const { state, dbError } = useStore()
+  const { setupError } = useAuth()
   const [theme, toggleTheme] = useTheme()
   const [open, setOpen] = useState(false)
   const [palette, setPalette] = useState(false)
@@ -52,7 +54,7 @@ export default function Shell() {
           </NavLink>
         ))}
         <div className="sidebar-foot">
-          <div className="secure-badge"><Lock size={16} /> Private VPC · HIPAA-ready</div>
+          <div className="secure-badge"><Lock size={16} /> Private workspace · secured</div>
           <div className="user-chip">
             <div className="avatar">{initials}</div>
             <div style={{ minWidth: 0, flex: 1 }}><b>{user.name}</b><small>{user.role} · {user.clinic}</small></div>
@@ -68,9 +70,15 @@ export default function Shell() {
           <button className="search-btn" onClick={() => setPalette(true)}><Search size={16} /><span>Search or jump to...</span><kbd>Ctrl K</kbd></button>
           <button className="icon-btn" onClick={toggleTheme} aria-label="Toggle theme">{theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}</button>
         </header>
-        <div className="content"><Outlet /></div>
+        <div className="content">
+          {(dbError || setupError) && (
+            <div className="banner bad" role="alert"><AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} /><div><b>Database not ready.</b> Run <code>supabase/schema.sql</code> in the Supabase SQL Editor, then refresh. <small style={{ display: 'block', opacity: 0.8 }}>{dbError || setupError}</small></div></div>
+          )}
+          <Outlet />
+        </div>
       </div>
 
+      {state && !user.welcomed && <Welcome />}
       {palette && <Palette onClose={() => setPalette(false)} />}
       <Toasts />
     </div>

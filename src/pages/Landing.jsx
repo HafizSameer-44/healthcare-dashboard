@@ -52,8 +52,8 @@ export default function Landing() {
               <Link to="/login?demo=1" className="btn btn-ghost btn-lg">Try the live demo</Link>
             </motion.div>
             <motion.div variants={fade} className="trust">
-              <span><ShieldCheck size={16} /> HIPAA-ready design</span>
-              <span><Lock size={16} /> Private cloud deployment</span>
+              <span><ShieldCheck size={16} /> Built for compliance workflows</span>
+              <span><Lock size={16} /> Your data stays private to you</span>
               <span><Eye size={16} /> Full audit trail</span>
             </motion.div>
           </motion.div>

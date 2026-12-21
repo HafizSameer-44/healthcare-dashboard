@@ -6,13 +6,14 @@ import { useAuth } from '../lib/auth'
 
 export default function Auth({ mode }) {
   const isSignup = mode === 'signup'
-  const { user, signIn, signUp, signInDemo, isDemo } = useAuth()
+  const { user, signIn, signUp, signInDemo, resetPassword, isDemo } = useAuth()
   const nav = useNavigate()
   const [params] = useSearchParams()
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'Biller', clinic: '' })
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
+  const [forgot, setForgot] = useState(false)
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
   const wantsDemo = params.get('demo') === '1' && isDemo
@@ -20,10 +21,20 @@ export default function Auth({ mode }) {
 
   if (user) return <Navigate to="/app" replace />
 
+  const sendReset = async () => {
+    setError(''); setInfo('')
+    if (!form.email) return setError('Type your email above first.')
+    setBusy(true)
+    try { await resetPassword(form.email); setInfo('If that email has an account, a reset link is on its way.') }
+    catch (err) { setError(err.message) }
+    finally { setBusy(false) }
+  }
+
   const submit = async (e) => {
     e.preventDefault()
+    if (forgot) return sendReset()
     setError(''); setInfo('')
-    if (form.password.length < 6) return setError('Password must be at least 6 characters.')
+    if (!forgot && form.password.length < 6) return setError('Password must be at least 6 characters.')
     setBusy(true)
     try {
       if (isSignup) {
@@ -59,10 +70,10 @@ export default function Auth({ mode }) {
 
       <main className="auth-main">
         <form className="auth-form" onSubmit={submit}>
-          <h1>{isSignup ? 'Create your account' : 'Welcome back'}</h1>
-          <p className="sub">{isSignup ? 'Free to start. No credit card.' : 'Log in to your dashboard.'}</p>
+          <h1>{isSignup ? 'Create your account' : forgot ? 'Reset your password' : 'Welcome back'}</h1>
+          <p className="sub">{isSignup ? 'Free to start. No credit card.' : forgot ? 'We will email you a secure reset link.' : 'Log in to your dashboard.'}</p>
 
-          {isDemo && <div className="info-note">Demo Mode: accounts are stored only in this browser.</div>}
+          {isDemo && <div className="info-note">Demo Mode: accounts and data are stored only in this browser.</div>}
           {error && <div className="err" role="alert">{error}</div>}
           {info && <div className="info-note" role="status">{info}</div>}
 
@@ -80,23 +91,25 @@ export default function Auth({ mode }) {
             </>
           )}
           <div className="field"><label htmlFor="email">Work email</label><input id="email" type="email" className="input" required value={form.email} onChange={set('email')} placeholder="you@clinic.com" autoComplete="email" /></div>
-          <div className="field"><label htmlFor="pw">Password</label><input id="pw" type="password" className="input" required value={form.password} onChange={set('password')} placeholder="At least 6 characters" autoComplete={isSignup ? 'new-password' : 'current-password'} /></div>
+          {!forgot && <div className="field"><label htmlFor="pw">Password</label><input id="pw" type="password" className="input" required value={form.password} onChange={set('password')} placeholder="At least 6 characters" autoComplete={isSignup ? 'new-password' : 'current-password'} /></div>}
+          {!isSignup && !forgot && <div style={{ textAlign: 'right', marginTop: -6, marginBottom: 14 }}><button type="button" className="link-btn" onClick={() => { setForgot(true); setError(''); setInfo('') }}>Forgot password?</button></div>}
 
           <button className="btn btn-primary btn-lg" style={{ width: '100%' }} disabled={busy}>
             {busy && <Loader2 size={18} className="spin" />}
-            {isSignup ? 'Create account' : 'Log in'}
+            {isSignup ? 'Create account' : forgot ? 'Send reset link' : 'Log in'}
           </button>
+          {forgot && <p className="switch-line"><button type="button" className="link-btn" onClick={() => setForgot(false)}>Back to log in</button></p>}
 
-          {isDemo && (
+          {isDemo && !forgot && (
             <>
               <div className="divider">or</div>
               <button type="button" className="btn btn-ghost" style={{ width: '100%' }} onClick={signInDemo}><Sparkles size={16} /> Continue as demo user</button>
             </>
           )}
 
-          <p className="switch-line">
+          {!forgot && <p className="switch-line">
             {isSignup ? <>Already have an account? <Link to="/login">Log in</Link></> : <>New here? <Link to="/signup">Create an account</Link></>}
-          </p>
+          </p>}
         </form>
       </main>
     </div>

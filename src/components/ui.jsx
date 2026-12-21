@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { animate } from 'framer-motion'
-import { Plus, CheckCircle2, AlertTriangle } from 'lucide-react'
+import { animate, motion } from 'framer-motion'
+import { Plus, CheckCircle2, AlertTriangle, X } from 'lucide-react'
 import { useStore } from '../lib/store'
 
 export function Logo({ size = 20 }) {
@@ -31,7 +31,7 @@ const tone = {
   Active: 'ok', Inactive: 'bad', 'Needs attention': 'warn',
   Approved: 'ok', Rejected: 'bad', Pending: 'info', Edited: 'info',
   Drafting: 'neutral', 'Needs Review': 'warn', Submitted: 'info',
-  Open: 'warn', 'Appeal submitted': 'info', 'Draft ready': 'info',
+  Open: 'warn', 'Appeal submitted': 'info', 'Draft ready': 'info', Won: 'ok', Lost: 'bad', Loaded: 'neutral', Cleared: 'neutral', Moved: 'neutral', Drafted: 'neutral', Checked: 'neutral',
 }
 export const StatusPill = ({ status }) => <span className={`pill ${tone[status] || 'neutral'}`}>{status}</span>
 
@@ -56,4 +56,48 @@ export function useTheme() {
     localStorage.setItem('claimpilot.theme', theme)
   }, [theme])
   return [theme, () => setTheme((t) => (t === 'light' ? 'dark' : 'light'))]
+}
+
+export function Modal({ title, onClose, children, width = 560 }) {
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div className="overlay center" onMouseDown={onClose}>
+      <motion.div className="modal" style={{ maxWidth: width }} role="dialog" aria-label={title} onMouseDown={(e) => e.stopPropagation()}
+        initial={{ opacity: 0, y: 18, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.2 }}>
+        <div className="modal-head"><h3>{title}</h3><button className="icon-btn" style={{ width: 32, height: 32 }} onClick={onClose} aria-label="Close"><X size={16} /></button></div>
+        <div className="modal-body">{children}</div>
+      </motion.div>
+    </div>
+  )
+}
+
+export const Field = ({ label, children, hint }) => (
+  <div className="field"><label>{label}</label>{children}{hint && <small style={{ color: 'var(--muted)', fontSize: 12 }}>{hint}</small>}</div>
+)
+
+export function EmptyState({ icon: Icon, title, text, children }) {
+  return (
+    <div className="empty">
+      <Icon size={38} />
+      <h3 style={{ color: 'var(--text)', fontSize: 18, marginBottom: 6 }}>{title}</h3>
+      <p style={{ maxWidth: 420, margin: '0 auto 16px' }}>{text}</p>
+      <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>{children}</div>
+    </div>
+  )
+}
+
+export function Confirm({ title, text, confirmLabel = 'Delete', onConfirm, onClose }) {
+  return (
+    <Modal title={title} onClose={onClose} width={420}>
+      <p style={{ color: 'var(--muted)', marginBottom: 18 }}>{text}</p>
+      <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+        <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
+        <button className="btn btn-bad" onClick={() => { onConfirm(); onClose() }}>{confirmLabel}</button>
+      </div>
+    </Modal>
+  )
 }
